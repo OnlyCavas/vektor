@@ -1,10 +1,31 @@
 ; example configuration [fnl]
 
-;imports
-; NOTE dotfiles lib import [module] for now
-
 ;system configuration
 ; NOTE example sys configuration
+
+(init-system "dinit")
+
+(install-packages
+  ["alacritty" "ghostty"])
+
+(format-disk {
+  :device "/dev/vda"
+  :table "gpt"
+  :partitions [{
+    :label "EFI"
+    :fs "fat32"
+    :size {:mib 1024}
+  }]
+})
+
+(hostname "lostriver")
+(timezone "Europe/Lisbon")
+(locale "en_US.UTF-8")
+(keymap "pt-latin1")
+
+(user {:name "cavas"
+       :shell "zsh"
+       :groups ["wheel" "audio" "video"]})
 
 ; module declaration
 ; NOTE example module declaration

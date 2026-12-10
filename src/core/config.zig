@@ -1,5 +1,7 @@
 const std = @import("std");
 
+const Allocator = std.mem.Allocator;
+
 const LanCluster = struct {
     label: []const u8,
     maskList: []const []const u8,
@@ -127,13 +129,14 @@ pub const HardwareConfig = struct {
     cpu: enum {
         intel,
         amd,
-    },
+    } = .intel,
+
     gpu: enum {
         intel,
         amd,
         nvidia,
         virtual,
-    },
+    } = .intel,
 };
 
 pub const DotfilesConfig = struct {
@@ -182,10 +185,9 @@ const User = struct {
 
 pub const SystemConfig = struct {
     hostname: []const u8,
-    timezone: []const u8,
-    locale: []const u8,
-    keymap: []const u8,
-
+    timezone: []const u8 = "America/New_York",
+    locale: []const u8 = "en_US.UTF-8",
+    keymap: []const u8 = "us",
     users: []const User,
 
     pub fn primaryUser(self: SystemConfig) !User {
@@ -306,8 +308,8 @@ pub const Mount = struct {
 pub const DiskConfig = struct {
     device: []const u8,
     table: enum { gpt } = .gpt,
-    partitions: []const Partition,
-    mounts: []const Mount,
+    partitions: []const Partition = &.{},
+    mounts: []const Mount = &.{},
 
     pub fn getByLabel(disk: DiskConfig, label: []const u8) !usize {
         for (disk.partitions, 1..) |partition, index| {
@@ -396,15 +398,121 @@ pub const DesktopConfig = struct {
 };
 
 pub const InstallConfig = struct {
-    desktop: DesktopConfig,
-    disk: DiskConfig,
+    // desktop: DesktopConfig = .{},
+    // disk: DiskConfig,
     system: SystemConfig,
-    hardware: HardwareConfig,
-    packages: PackageSpec = .{
-        .base = &.{},
-        .services = &.{},
-        .initSystem = .runit,
-    },
-    repositories: RepositoryConfig,
-    security: SecurityConfig,
+    // hardware: HardwareConfig,
+    // packages: PackageSpec = .{
+    //     .base = &.{},
+    //     .services = &.{},
+    //     .initSystem = .runit,
+    // },
+    // repositories: RepositoryConfig = .{},
+    // security: SecurityConfig = .{},
+};
+
+pub fn defaultInit(comptime T: type) T {
+    const info = @typeInfo(T);
+
+    switch (info) {
+        .@"struct" => |s| {
+            var value: T = undefined;
+
+            inline for (s.fields) |field| {
+                if (field.defaultValue()) |dv| {
+                    @field(value, field.name) = dv;
+                } else {
+                    @field(value, field.name) = defaultInit(field.type);
+                }
+            }
+
+            return value;
+        },
+        .pointer => |p| {
+            if (p.size == .slice) return &.{};
+            @compileError("defaultInit: no safe empty value for non-slice pointer " ++ @typeName(T));
+        },
+        .optional => return null,
+        else => @compileError("defaultInit: field of type " ++ @typeName(T) ++ " has no default — add one to the schema"),
+    }
+}
+
+pub const ConfigValidator = struct {
+    diagnostics: std.ArrayList(Diagnostic),
+
+    pub const ValidateError = error{
+        MissingValue,
+    };
+
+    pub const Diagnostic = struct { key: []const u8, message: []const u8 };
+
+    pub fn init() ConfigValidator {
+        return .{ .diagnostics = .empty };
+    }
+
+    pub fn deinit(self: *ConfigValidator, allocator: Allocator) void {
+        self.diagnostics.deinit(allocator);
+    }
+
+    fn isEmpty(comptime T: type, value: T) bool {
+        return switch (@typeInfo(T)) {
+            .pointer => |p| if (p.size == .slice) value.len == 0 else false,
+            .optional => value == null,
+            else => false,
+        };
+    }
+
+    fn validateType(self: *ConfigValidator, allocator: Allocator, comptime T: type, value: T) !void {
+        switch (@typeInfo(T)) {
+            .@"struct" => try self.validate(allocator, T, value),
+
+            .pointer => |p| if (p.size == .slice and @typeInfo(p.child) == .@"struct") {
+                for (value) |item| try self.validate(allocator, p.child, item);
+            },
+
+            .optional => |opt| {
+                if (value) |unwrapped| {
+                    try self.validateType(allocator, opt.child, unwrapped);
+                }
+            },
+
+            .@"union" => |u| {
+                if (u.tag_type == null) return;
+
+                const active = std.meta.activeTag(value);
+
+                inline for (u.fields) |ufield| {
+                    if (@field(std.meta.Tag(T), ufield.name) == active) {
+                        try self.validateType(allocator, ufield.type, @field(value, ufield.name));
+                    }
+                }
+            },
+
+            else => {},
+        }
+    }
+
+    pub fn validate(self: *ConfigValidator, allocator: Allocator, comptime T: type, value: T) !void {
+        const info = @typeInfo(T);
+
+        switch (info) {
+            .@"struct" => |strct| {
+                inline for (strct.fields) |field| {
+                    const field_value = @field(value, field.name);
+
+                    if (field.defaultValue() == null and isEmpty(field.type, field_value)) {
+                        try self.diagnostics.append(allocator, .{
+                            .key = field.name,
+                            .message = "missing declaration",
+                        });
+
+                        return ValidateError.MissingValue;
+                    }
+
+                    try self.validateType(allocator, field.type, field_value);
+                }
+            },
+            else => {},
+        }
+    }
 };

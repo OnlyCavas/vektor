@@ -7,7 +7,7 @@ const ParserError = Parser.ParserError;
 const Action = cli.Action;
 
 pub fn main(init: std.process.Init.Minimal) !u8 {
-    const use_gpa = builtin.mode == .Debug;
+    const use_gpa = .mode == .Debug;
     var gpa: std.heap.DebugAllocator(.{}) = .init;
 
     defer if (use_gpa) {
@@ -17,6 +17,7 @@ pub fn main(init: std.process.Init.Minimal) !u8 {
 
     var threaded: std.Io.Threaded = .init(allocator, .{});
     defer threaded.deinit();
+
     const io = threaded.io();
 
     return blk: {
@@ -40,6 +41,7 @@ pub fn main(init: std.process.Init.Minimal) !u8 {
                     \\Run 'vektor --help' for more information.
                 );
             },
+
             ParserError.InvalidValue => {
                 try stdout.writeAll(
                     \\error: invalid value

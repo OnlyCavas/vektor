@@ -441,6 +441,7 @@ fn genCliStrings(allocator: Allocator, writer: *Writer, cmds: []const CliWalker.
     var needs_else = false;
     for (cmds) |cmd| {
         const docs = try cmd.docTags.findAll(allocator, "example");
+
         if (docs.len == 0) {
             needs_else = true;
             continue;
