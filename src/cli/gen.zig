@@ -182,9 +182,7 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
         } } },
     } };
 
-    std.debug.print("writting", .{});
     try emit.writeProfile(ctx.allocator, ctx.io, config, "./src/core/profile.zig");
-    std.debug.print("has been written", .{});
 
     return 0;
 }

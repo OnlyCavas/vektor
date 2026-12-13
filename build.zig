@@ -8,7 +8,13 @@ pub fn build(b: *std.Build) !void {
 
     const root_mod = b.addModule("vektor", .{
         .root_source_file = b.path("src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
     });
+
+    const janet: buildpkg.Janet = .init(b, b.graph.host, .ReleaseSafe);
+    janet.link(root_mod, b);
 
     const exe = b.addExecutable(.{
         .name = "vektor",
