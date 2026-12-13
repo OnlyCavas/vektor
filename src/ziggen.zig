@@ -109,10 +109,10 @@ pub const ZigCode = struct {
         var wAlloc: Writer.Allocating = .init(allocator);
         defer wAlloc.deinit();
 
-        const source_z = try allocator.dupeZ(u8, raw_src);
+        const source_z = try allocator.dupeSentinel(u8, raw_src, 0);
         defer allocator.free(source_z);
 
-        var astree: std.zig.Ast = try .parse(allocator, source_z, .zig);
+        var astree: std.zig.Ast = try .parse(allocator, source_z, .{ .mode = .zig });
         defer astree.deinit(allocator);
 
         if (astree.errors.len != 0) {

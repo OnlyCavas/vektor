@@ -114,14 +114,14 @@ pub const Parser = struct {
         key: []const u8,
         value: ?[]const u8,
     ) !void {
-        const all_fields = @typeInfo(T).@"struct".fields;
+        const info = @typeInfo(T).@"struct";
 
         const usable_fields = comptime blk: {
-            var arr: [all_fields.len]std.builtin.Type.StructField = undefined;
+            var arr: [info.field_names.len][]const u8 = undefined;
             var n: usize = 0;
 
-            for (all_fields) |field| {
-                if (field.name[0] == '_') continue;
+            for (info.field_names) |field| {
+                if (field[0] == '_') continue;
                 arr[n] = field;
                 n += 1;
             }
@@ -131,7 +131,7 @@ pub const Parser = struct {
 
         const FieldMap = comptime std.StaticStringMap(usize).initComptime(blk: {
             var kvs: [usable_fields.len]struct { []const u8, usize } = undefined;
-            for (usable_fields, 0..) |field, i| kvs[i] = .{ field.name, i };
+            for (usable_fields, 0..) |field, i| kvs[i] = .{ field, i };
             break :blk kvs;
         });
 
@@ -152,13 +152,14 @@ pub const Parser = struct {
         switch (idx) {
             inline 0...usable_fields.len - 1 => |i| {
                 const field = usable_fields[i];
+                const field_type = @FieldType(T, field);
 
-                const Field = switch (@typeInfo(field.type)) {
+                const Field = switch (@typeInfo(field_type)) {
                     .optional => |opt| opt.child,
-                    else => field.type,
+                    else => field_type,
                 };
 
-                @field(cfg, field.name) = switch (Field) {
+                @field(cfg, field) = switch (Field) {
                     bool => try parseBool(value),
                     []const u8 => try parseString(allocator, value),
                     inline u8, u16, u21, u32, u64, usize, i8, i16, i32, i64, isize => |Integer| try parseInt(Integer, value),

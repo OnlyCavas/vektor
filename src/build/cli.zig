@@ -100,10 +100,10 @@ const CliWalker = struct {
     }
 
     fn parse(allocator: Allocator, path: []const u8, raw: []const u8) !?Command {
-        const source = try allocator.dupeZ(u8, raw);
+        const source = try allocator.dupeSentinel(u8, raw, 0);
         defer allocator.free(source);
 
-        var astree = try std.zig.Ast.parse(allocator, source, .zig);
+        var astree = try std.zig.Ast.parse(allocator, source, .{ .mode = .zig });
         defer astree.deinit(allocator);
 
         var root_buf: [2]std.zig.Ast.Node.Index = undefined;
@@ -320,8 +320,8 @@ fn genActions(allocator: Allocator, cmds: []const CliWalker.Command) ![]const u8
         \\
         \\        return self.runCmd(&ctx, parser) catch |err| switch (err) {
         \\            help_error => err: {
-        \\                inline for (@typeInfo(Action).@"enum".fields) |cmd| {
-        \\                    if (std.mem.eql(u8, cmd.name, @tagName(self))) {
+        \\    inline for (comptime std.meta.fieldNames(Action)) |cmd| {
+        \\                    if (std.mem.eql(u8, cmd, @tagName(self))) {
         \\                        var buffer: [1024]u8 = undefined;
         \\                        var writer = std.Io.File.stdout().writer(ctx.io, &buffer);
         \\                        const stdout = &writer.interface;
@@ -336,7 +336,7 @@ fn genActions(allocator: Allocator, cmds: []const CliWalker.Command) ![]const u8
         \\                            \\USAGE:
         \\                            \\  vektor {s} [OPTIONS]
         \\                            \\
-        \\                        , .{cmd.name});
+        \\                        , .{cmd});
         \\
         \\
         \\                        const opts = self.options();

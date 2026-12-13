@@ -7,7 +7,7 @@ const ParserError = Parser.ParserError;
 const Action = cli.Action;
 
 pub fn main(init: std.process.Init.Minimal) !u8 {
-    const use_gpa = builtin.mode == .Debug;
+    const use_gpa = builtin.mode == .debug;
     var gpa: std.heap.DebugAllocator(.{}) = .init;
 
     defer if (use_gpa) {

@@ -33,18 +33,18 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
     const max_len = comptime blk: {
         var max = 0;
 
-        for (@typeInfo(Action).@"enum".fields) |cmd| {
-            if (cmd.name.len > max) max = cmd.name.len;
+        for (std.meta.fieldNames(Action)) |cmd| {
+            if (cmd.len > max) max = cmd.len;
         }
 
         break :blk max;
     };
 
-    inline for (@typeInfo(Action).@"enum".fields) |cmds| {
-        const action: Action = @enumFromInt(cmds.value);
+    inline for (comptime std.meta.fieldNames(Action)) |cmds| {
+        const action: Action = @field(Action, cmds);
 
         try stdout.print("  {[name]s:<[width]}          {[desc]s}\n", .{
-            .name = cmds.name,
+            .name = cmds,
             .width = max_len,
             .desc = action.description(),
         });
@@ -56,8 +56,8 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
         \\
     );
 
-    inline for (@typeInfo(Action).@"enum".fields) |cmds| {
-        const action: Action = @enumFromInt(cmds.value);
+    inline for (comptime std.meta.fieldNames(Action)) |cmds| {
+        const action: Action = @field(Action, cmds);
 
         if (action.examples()) |example| {
             var lines = std.mem.splitScalar(u8, example, '\n');
