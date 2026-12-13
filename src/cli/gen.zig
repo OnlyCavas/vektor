@@ -44,9 +44,10 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
 
     try parser.parseArguments(Options, ctx.allocator, &cfg);
 
-    const src = try std.Io.Dir.cwd().readFileAlloc(ctx.io, "config.janet", allocator, .limited(1 << 20));
+    const cwd = std.Io.Dir.cwd();
+    const src = try cwd.readFileAlloc(ctx.io, "config.janet", allocator, .limited(1 << 20));
 
-    var lang_runtime: LangRuntime = .init();
+    var lang_runtime: LangRuntime = try .init();
     defer lang_runtime.deinit();
 
     const result = try lang_runtime.eval(src, "config.janet");

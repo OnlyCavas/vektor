@@ -36,6 +36,10 @@
             .url = "git+https://codeberg.org/ziglang/translate-c?ref=2.0.2#c11030012dc325d446474d17b78c242fd1d622ec",
             .hash = "translate_c-2.0.2-Q_BUWvBNBwBgPKQJPblip6M7AHNK_IPNPmyv4rSIQMQc",
         },
+        .spork = .{
+            .url = "git+https://github.com/janet-lang/spork#c55a6f242bee5d22e8d8448905ef2d166bdfa913",
+            .hash = "N-V-__8AAEuuMQBB2a_A78QJYI--qkRuqkYuP8yMMbXi3sCV",
+        },
     },
     .paths = .{
         "build.zig",

@@ -25,6 +25,13 @@ pub fn init(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.built
 }
 
 pub fn link(self: Janet, m: *std.Build.Module, b: *std.Build) void {
+    // janet fmt configuration
+    const spork = b.dependency("spork", .{});
+    m.addAnonymousImport("fmt_janet", .{
+        .root_source_file = spork.path("spork/fmt.janet"),
+    });
+
+    // janet configuration
     m.addImport("janet", self.module);
     m.addCSourceFile(.{ .file = b.path("vendor/janet/janet.c"), .flags = flags });
     m.addIncludePath(b.path("vendor/janet"));
