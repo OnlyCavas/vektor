@@ -47,7 +47,7 @@ build:
 
 .PHONY: install
 install:
-	install -Dm755 zig-out/bin/vektor /usr/bin/vektor
+	install -Dm755 zig-out/bin/vektor /usr/local/bin/vektor
 
 .PHONY: remove
 remove:
