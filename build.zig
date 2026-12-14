@@ -13,6 +13,13 @@ pub fn build(b: *std.Build) !void {
         .link_libc = true,
     });
 
+    const vektor_config = b.createModule(.{
+        .root_source_file = b.path("src/core/config.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    root_mod.addImport("vektor-config", vektor_config);
+
     const janet: buildpkg.Janet = .init(b, b.graph.host, .ReleaseSafe);
     janet.link(root_mod, b);
 
@@ -32,7 +39,7 @@ pub fn build(b: *std.Build) !void {
     try cli.addImport(exe);
 
     const embedded_core = try buildpkg.EmbeddedCore.init(b);
-    try embedded_core.addImport(exe);
+    try embedded_core.addImport(exe, root_mod);
 
     b.installArtifact(exe);
 

@@ -19,6 +19,9 @@ pub fn main(init: std.process.Init.Minimal) !u8 {
     defer threaded.deinit();
     const io = threaded.io();
 
+    var env_map = try init.environ.createMap(allocator);
+    defer env_map.deinit();
+
     return blk: {
         var parser: Parser = .init(init.args);
         const action = (parser.parse() catch |err| break :blk err) orelse Action.help;
@@ -26,6 +29,7 @@ pub fn main(init: std.process.Init.Minimal) !u8 {
         break :blk action.run(.{
             .allocator = allocator,
             .io = io,
+            .environ_map = &env_map,
         }, &parser);
     } catch |err| blk: {
         var err_buffer: [1024]u8 = undefined;

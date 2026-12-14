@@ -4,6 +4,11 @@ zig-cache/
 zig-out/
 zig-pkg/
 
+# vektor
+.vektor-build
+vektor-release
+vektor.janet
+
 # don't count profile development
 src/core/profile.zig
 

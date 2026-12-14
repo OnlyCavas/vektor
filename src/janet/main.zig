@@ -1,13 +1,15 @@
 const std = @import("std");
 const c = @import("janet");
-const ziggen = @import("../ziggen.zig");
+const zig_codegen = @import("../codegen.zig");
 
 const fmt_src = @embedFile("fmt_janet");
 const vektor_janet = @embedFile("include/vektor.janet");
 
 const Allocator = std.mem.Allocator;
-const ZigValue = ziggen.ZigValue;
+const ZigValue = zig_codegen.ZigValue;
 const Field = std.meta.Child(@FieldType(ZigValue, "strct"));
+
+pub const codegen = @import("codegen.zig");
 
 pub const Error = error{
     JanetEval,

@@ -275,7 +275,7 @@ fn genActions(allocator: Allocator, cmds: []const CliWalker.Command) ![]const u8
     );
 
     for (cmds) |cmd| {
-        try wAlloc.writer.print("const {s} = @import(\"{s}\");\n", .{ cmd.name, cmd.name });
+        try wAlloc.writer.print("pub const {s} = @import(\"{s}\");\n", .{ cmd.name, cmd.name });
     }
 
     try wAlloc.writer.writeAll(
@@ -289,6 +289,7 @@ fn genActions(allocator: Allocator, cmds: []const CliWalker.Command) ![]const u8
         \\pub const Ctx = struct {
         \\    allocator: Allocator,
         \\    io: std.Io,
+        \\    environ_map: *const std.process.Environ.Map,
         \\};
         \\
         \\var _action: ?Action = null;

@@ -2,6 +2,7 @@ const std = @import("std");
 
 const cli = @import("cli");
 const lang = @import("vektor").lang;
+const gen = cli.generate;
 
 const LangRuntime = lang.Runtime;
 const ArenaAllocator = std.heap.ArenaAllocator;
@@ -24,7 +25,7 @@ pub const Options = struct {
     }
 };
 
-/// @vektor Format configuration file
+/// @vektor Format a Janet config file in place.
 /// @example vektor fmt
 pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
     _ = parser;
@@ -34,7 +35,7 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
     const allocator = arena.allocator();
 
     const cwd = std.Io.Dir.cwd();
-    const src = try cwd.readFileAlloc(ctx.io, "config.janet", allocator, .limited(1 << 20));
+    const src = try cwd.readFileAlloc(ctx.io, gen.vektorConfig, allocator, .limited(1 << 20));
 
     var lang_runtime: LangRuntime = try .init();
     defer lang_runtime.deinit();
@@ -42,12 +43,12 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
     const formatted = try lang_runtime.format(allocator, src);
 
     if (formatted.len == 0 and src.len != 0) {
-        std.log.err("formatter returned empty output, refusing to overwrite config.janet", .{});
+        std.log.err("formatter returned empty output, refusing to overwrite " ++ gen.vektorConfig, .{});
         return 1;
     }
 
     if (std.mem.eql(u8, src, formatted)) return 0;
-    try cwd.writeFile(ctx.io, .{ .sub_path = "config.janet", .data = formatted });
+    try cwd.writeFile(ctx.io, .{ .sub_path = gen.vektorConfig, .data = formatted });
 
     return 0;
 }

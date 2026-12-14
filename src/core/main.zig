@@ -13,7 +13,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
     var dry_run: bool = false;
     var log_file_path: []const u8 = "/tmp/artix-installer.log";
 
-    const use_gpa = builtin.mode == .Debug;
+    const use_gpa = builtin.mode == .debug;
     var gpa: std.heap.DebugAllocator(.{}) = .init;
 
     var args = init.args.iterate();

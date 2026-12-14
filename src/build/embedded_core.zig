@@ -18,8 +18,12 @@ pub fn init(b: *std.Build) !EmbeddedCore {
     return .{ .output = embedded_core_file };
 }
 
-pub fn addImport(self: *const EmbeddedCore, step: *std.Build.Step.Compile) !void {
+pub fn addImport(self: *const EmbeddedCore, step: *std.Build.Step.Compile, vektor: *std.Build.Module) !void {
     step.root_module.addAnonymousImport("embedded_core", .{
+        .root_source_file = self.output,
+    });
+
+    vektor.addAnonymousImport("embedded_core", .{
         .root_source_file = self.output,
     });
 }
