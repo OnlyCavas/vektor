@@ -21,6 +21,9 @@ assets/
 # Zig package manager local cache (if vendored locally)
 .zig/
 
+# qemu
+disk.qcow2
+
 # Editor / OS noise
 *.swp
 *.swo
