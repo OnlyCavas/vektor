@@ -3,6 +3,7 @@ const builtin = @import("builtin");
 
 const cli = @import("cli");
 const gen = cli.generate;
+const core_utils = @import("vektor").core_utils;
 
 const ArenaAllocator = std.heap.ArenaAllocator;
 
@@ -10,7 +11,8 @@ const Ctx = cli.Ctx;
 const Allocator = std.mem.Allocator;
 const Parser = cli.Parser;
 const Toolchain = @import("vektor").Toolchain;
-const VektorBuild = @import("vektor").core_utils.VektorBuild;
+const IsoBuilder = @import("vektor").IsoBuilder;
+const VektorBuild = core_utils.VektorBuild;
 
 const log = std.log.scoped(.build);
 const release_dir = "vektor-release";
@@ -54,25 +56,33 @@ pub fn run(ctx: *const Ctx, parser: *Parser) !u8 {
     try gen.create_profile(ctx.io, allocator, cfg.config, vektor_build.path);
 
     const toolchain: Toolchain = try .ensure(ctx.io, allocator, ctx.environ_map);
-
     const cwd_abs = try std.process.currentPathAlloc(ctx.io, allocator);
     const out_dir = try std.fs.path.join(allocator, &.{ cwd_abs, release_dir });
 
-    var child = try std.process.spawn(ctx.io, .{
-        .argv = &.{
-            toolchain.zig_path,
-            "build",
-            "--prefix",
-            out_dir,
-            "-Doptimize=ReleaseSafe",
-        },
-        .cwd = .{ .dir = vektor_build.dir },
-        .environ_map = ctx.environ_map,
-    });
+    // compile vektor-install
+    try core_utils.run(ctx.io, ctx.environ_map, vektor_build.path, &.{
+        toolchain.zig,
+        "build",
+        "--prefix",
+        out_dir,
+        "-Doptimize=ReleaseSafe",
+    }, error.BuildFailed);
 
-    const term = try child.wait(ctx.io);
-    return switch (term) {
-        .exited => |code| code,
-        else => 1,
+    const overlay = try IsoBuilder.overlay_dir(ctx.io, allocator, vektor_build.path);
+
+    const vektor_install = try std.fs.path.join(allocator, &.{ out_dir, "bin", "vektor-install" });
+    const vektor_dest = try std.fs.path.join(allocator, &.{ overlay, "usr", "local", "bin", "vektor-install" });
+
+    // install vektor-install
+    try core_utils.run(ctx.io, ctx.environ_map, cwd_abs, &.{
+        "install", "-Dm755", vektor_install, vektor_dest,
+    }, error.StageFailed);
+
+    // generate iso
+    const iso: IsoBuilder = .{
+        .out_path = out_dir,
     };
+
+    _ = try iso.build(ctx.io, allocator, ctx.environ_map, toolchain, overlay);
+    return 0;
 }

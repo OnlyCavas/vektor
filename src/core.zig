@@ -5,6 +5,19 @@ const embedded_core = @import("embedded_core");
 
 const Allocator = std.mem.Allocator;
 
+pub fn run(io: std.Io, environ: *const std.process.Environ.Map, cwd_path: []const u8, argv: []const []const u8, comptime err: anytype) !void {
+    var child = try std.process.spawn(io, .{
+        .argv = argv,
+        .cwd = .{ .path = cwd_path },
+        .environ_map = environ,
+    });
+
+    switch (try child.wait(io)) {
+        .exited => |code| if (code != 0) return err,
+        else => return err,
+    }
+}
+
 pub const VektorBuild = struct {
     const dir_name: []const u8 = ".vektor-build";
 

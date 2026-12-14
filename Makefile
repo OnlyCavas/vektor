@@ -21,7 +21,7 @@ OVMF_VARS_SRC ?= $(firstword $(wildcard \
 ZIG_FLAGS ?= -Doptimize=ReleaseSafe
 
 .PHONY: test
-test: build
+test:
 	@[ -f "$(ISO)" ] || { echo "No ISO found (set ISO=path.iso)"; exit 1; }
 	@[ -n "$(OVMF_CODE)" ] && [ -n "$(OVMF_VARS_SRC)" ] || { echo "OVMF not found (set OVMF_CODE and OVMF_VARS_SRC)"; exit 1; }
 	@mkdir -p $(dir $(DISK)) $(dir $(OVMF_VARS))
